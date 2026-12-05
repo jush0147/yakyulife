@@ -95,9 +95,10 @@ export function allocUI(mode,label,done){
     else top.innerHTML=`<div class="pool">剩餘可分配點數：${pool} 點（點一下能力 +1點）</div>`;
     const cue=$('al-cue'); if(cue)cue.textContent=dice?`剩餘 ${remaining()} 顆骰子未分配`:`剩餘 ${remaining()} 點未分配`;
     if(remaining()>0){
-      const quick=document.createElement('div'); quick.className='row2';
+      const quick=document.createElement('div'); quick.className='row2'; quick.style.cssText='display:flex;gap:8px;margin:8px 0;flex-wrap:wrap';
       const auto=document.createElement('button'); auto.type='button'; auto.id=dice?'al-auto-dice':'al-auto-pool'; auto.className='btn main'; auto.textContent='一鍵平均分配'; auto.disabled=keys.every(k=>S.ab[k]>=abilityCap()); auto.onclick=dice?autoDice:autoPool;
       const skip=document.createElement('button'); skip.type='button'; skip.id=dice?'al-skip-dice':'al-skip-pool'; skip.className='btn'; skip.textContent=dice?'捨棄剩餘骰子 ▸':'捨棄剩餘點數 ▸'; skip.onclick=finish;
+      auto.style.cssText=skip.style.cssText='flex:1 1 120px;text-align:center';
       quick.append(auto,skip); top.appendChild(quick);
     }
     rows.innerHTML='';

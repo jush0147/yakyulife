@@ -87,6 +87,21 @@ jobs:
             . | tar -xf - -C _site
           # CNAME 決定自訂網域，掉了整個站會變回 *.github.io
           rm -f _site/CNAME
+          # Bust the CDN/browser cache consistently for the entire ES module graph.
+          python3 - <<'PY'
+          import os, pathlib, re
+          root = pathlib.Path('_site')
+          rev = os.environ['GITHUB_SHA'][:10]
+          token = '2.1.7-cheat-' + rev
+          paths = [root / 'index.html', *root.joinpath('src').rglob('*.js')]
+          for p in paths:
+              s = p.read_text(encoding='utf-8')
+              s = re.sub(r'\?v=2\.1\.7(?:-ui-complete)?(?=["\x27])', '?v=' + token, s)
+              if p == root / 'src/config.js':
+                  s = s.replace("APP_VER='v2.1.7'", "APP_VER='v" + token + "'")
+              p.write_text(s, encoding='utf-8')
+          assert ('?v=' + token) in (root / 'index.html').read_text(encoding='utf-8')
+          PY
           test -f _site/index.html || { echo "✗ index.html 不見了，中止部署"; exit 1; }
           echo "將上線的頂層項目："
           ls -1 _site

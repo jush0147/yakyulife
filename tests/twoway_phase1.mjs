@@ -26,9 +26,10 @@ try{
     const oldCost=(pos,k,cur,pk)=>{ const isP=pos==='P';
       let c=(isP&&k!=='sta')?(cur>=66?7:cur>=58?4:cur>=50?2:1):(cur>=72?3:cur>=64?2:1);
       if(cur>=pk)c*=isP?4:3; return c; };
-    let costMismatch=0;
+    let costMismatch=0, maxStartMismatch=0;
     for(const pos of ['P','IF','C','OF']){
       const s=state.newState('x',1,pos,null); state.setS(s);
+      if(POS_AB[pos].some(k=>s.ab[k]!==80||s.pot[k]!==80))maxStartMismatch++;
       for(const k of POS_AB[pos])for(let cur=1;cur<=80;cur++)for(const pk of [40,62,80]){
         s.ab[k]=cur; s.pot[k]=pk;
         if(ability.abCost(k)!==oldCost(pos,k,cur,pk))costMismatch++;
@@ -40,6 +41,7 @@ try{
     for(let i=0;i<3000;i++){
       const s=state.newState('x',1,'TW',null);
       potSum+=s.potSum0;
+      if(POS_AB.TW.some(k=>s.ab[k]!==80||s.pot[k]!==80))maxStartMismatch++;
       if(Math.max(s.pot.vel,s.pot.ctl,s.pot.brk)<70)weakSide++;
       if(Math.max(s.pot.con,s.pot.pow,s.pot.spd,s.pot.eye)<72)weakSide++;
     }
@@ -66,12 +68,13 @@ try{
                 TW:events.eventEligible(mk('TW'),tw),
                 TWforPitcher:events.eventEligible(mk('TW'),{...tw,pos:'P'})};
 
-    return {costMismatch,weakSide,potMean:potSum/3000,shape,twCost,balanced,collapsed,elig};
+    return {costMismatch,maxStartMismatch,weakSide,potMean:potSum/3000,shape,twCost,balanced,collapsed,elig};
   });
 
   assert.equal(unit.costMismatch,0,'成本曲線重構不是恆等變換，動到了單刀球員');
   assert.equal(unit.weakSide,0,'有二刀流角色的某一側沒有頂級工具');
-  assert.ok(Math.abs(unit.potMean-516)<3,'TW 初始潛力總和的平均偏離預期：'+unit.potMean);
+  assert.equal(unit.maxStartMismatch,0,'作弊版所有守位的初始能力及潛力應為 80');
+  assert.equal(unit.potMean,640,'作弊版 TW 初始潛力總和應為 640');
   assert.equal(unit.shape.keys,'brk,con,ctl,eye,pow,spd,sta,vel');
   assert.equal(unit.shape.dpos,'DH');
   assert.equal(unit.shape.twOrigin,'tap');

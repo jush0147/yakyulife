@@ -237,6 +237,11 @@ export function normalizeAbCarry(k){
   S.carry[k]=clamp(Math.floor(Number(S.carry[k])||0),0,Math.max(0,cost-1));
   return S.carry[k];
 }
+/* Jump across constant-cost ranges rather than looping once per ability level. */
+function nextCostBoundary(k,cur,limit,pk=Infinity){
+  const tiers=isPitchTool(k)?[50,58,66]:[64,72];
+  return Math.min(limit,cur<pk?pk:Infinity,tiers.find(n=>n>cur)??Infinity);
+}
 export function addAb(k,v){ if(!(k in S.ab))return 0;
   normalizeAbCarry(k);
   const o=S.ab[k];
@@ -260,7 +265,9 @@ export function addAb(k,v){ if(!(k in S.ab))return 0;
        從 15% 回到 55%，跟捕手(54)、游擊(52) 對齊。後援幾乎不受影響(本來就不練體力)。 */
     let cost=abStepCost(k,cur);
     if(cur>=pk)cost*=abOverCapMult(k);
-    if(bud>=cost){bud-=cost;cur++;} else break; }
+    const steps=Math.min(nextCostBoundary(k,cur,abilityCap(),pk)-cur,Math.floor(bud/cost));
+    if(steps<=0)break;
+    bud-=steps*cost; cur+=steps; }
   if(cur>=abilityCap()) S.lastOverflow=bud; /* 滿 80 後，剩下的點數才是真正的溢出 */
   S.carry[k]=cur>=abilityCap()?0:bud;
   S.ab[k]=cur; return cur-o; }
@@ -274,7 +281,11 @@ export function addAbStat(k,amt){
   /* 潛力未滿：依正常成本加點，達到潛力上限就停止 */
   while(bud>0 && cur<pk){
     let c = abStepCost(k,cur);  /* 修正:原本這裡漏了體力的例外，與 abCost／addAb 不一致 */
-    bud--; cr++; if(cr>=c){ cr-=c; cur++; gained++; }
+    const total=bud+cr;
+    const steps=Math.min(nextCostBoundary(k,cur,pk)-cur,Math.floor(total/c));
+    if(steps<=0){cr=total;bud=0;break;}
+    const spent=steps*c-cr;
+    bud-=spent;cr=0;cur+=steps;gained+=steps;
   }
   
   if(!S.carry) S.carry={}; S.carry[k]=cr; S.ab[k]=cur;

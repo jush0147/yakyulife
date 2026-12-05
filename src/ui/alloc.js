@@ -60,10 +60,34 @@ export function allocUI(mode,label,done){
      called again by applyMobileUI / applyBigText if the player changes them mid-allocation */
   setAlloc({top,rows,btm,label,title:alTitle,hint:alHint,render});
   function remaining(){ return dice?dice.length-idx:pool; }
+  function finish(){ actClear(); allocDone(touchedKeys,!!dice); done(); }
+  function allocatePool(k,amt){
+    const pc=(S.carry&&S.carry[k])||0;
+    const got=addAb(k,amt);
+    const used=Math.max(0,amt-(S.lastOverflow||0));
+    if(used>0){ touchedKeys[k]=(touchedKeys[k]||0)+used; hist.push([k,got,pc,used]); pool-=used; }
+  }
+  function autoPool(){
+    // Share remaining points among uncapped abilities in bulk; redistribute overflow.
+    while(pool>0){
+      const active=keys.filter(k=>S.ab[k]<abilityCap());
+      if(!active.length)break;
+      const before=pool,share=Math.max(1,Math.ceil(pool/active.length));
+      for(const k of active){ if(pool<=0)break; allocatePool(k,Math.min(pool,share)); }
+      if(pool>=before)break;
+    }
+    render(); board(0);
+  }
   function render(){
     if(dice){ top.innerHTML='<div id="dice">'+dice.map((v,i)=>`<div class="die ${i<idx?'used':''} ${i===idx?'active':''} ${v===6?'six':''}">${v}</div>`).join('')+'</div>'; }
     else top.innerHTML=`<div class="pool">剩餘可分配點數：${pool} 點（點一下能力 +1點）</div>`;
     const cue=$('al-cue'); if(cue)cue.textContent=dice?`剩餘 ${remaining()} 顆骰子未分配`:`剩餘 ${remaining()} 點未分配`;
+    if(!dice&&pool>0&&!keys.every(k=>S.ab[k]>=abilityCap())){
+      const quick=document.createElement('div'); quick.className='row2';
+      const auto=document.createElement('button'); auto.type='button'; auto.id='al-auto-pool'; auto.className='btn main'; auto.textContent='一鍵平均分配'; auto.onclick=autoPool;
+      const skip=document.createElement('button'); skip.type='button'; skip.id='al-skip-pool'; skip.className='btn'; skip.textContent='捨棄剩餘點數 ▸'; skip.onclick=finish;
+      quick.append(auto,skip); top.appendChild(quick);
+    }
     rows.innerHTML='';
     keys.forEach(k=>{ normalizeAbCarry(k); const v=S.ab[k],cap=v>=abilityCap();
       const r=document.createElement('div'); r.className='abrow'+(cap?' capped':'');
@@ -87,12 +111,12 @@ export function allocUI(mode,label,done){
        記的本來就是 amt——成本未滿的「蓄力中」也算玩家把這一顆押在這一項上。 */
     if(hist.length)u.onclick=()=>{ const [k,got,pc,amt]=hist.pop(); S.ab[k]-=got; if(S.carry)S.carry[k]=pc;
       touchedKeys[k]=(touchedKeys[k]||0)-(amt||0); if(touchedKeys[k]<=0)delete touchedKeys[k];
-      if(dice)idx--; else pool++; render(); board(0); };
+      if(dice)idx--; else pool+=amt; render(); board(0); };
     btm.appendChild(u);
     const allCap=keys.every(k=>S.ab[k]>=abilityCap());
     if(remaining()===0||allCap){ const c=document.createElement('button'); c.className='btn main';
       c.textContent=(remaining()>0&&allCap)?'能力已達上限，捨棄剩餘骰子 ▸':'確認 ▸';
-      c.onclick=()=>{ actClear(); allocDone(touchedKeys,dice?true:false); done(); }; btm.appendChild(c); }
+      c.onclick=finish; btm.appendChild(c); }
     actToggleSync();
   }
   allocPlace();

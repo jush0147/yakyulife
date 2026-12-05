@@ -29,6 +29,8 @@ export function newState(name,jersey,pos,role){
     sh.forEach((k,i)=>{ pot[k]= i===0?ri(72,80) : i===1?ri(64,74) : i===2?ri(56,68) : ri(46,62); });
     if(pos==='C')pot.rng=ri(32,40); /* 不參與頂尖工具洗牌，初始守備範圍潛力永不超過 40 */
   }
+  /* Cheat mode: start every position with max ability and potential. */
+  POS_AB[pos].forEach(k=>{ ab[k]=80; pot[k]=80; });
   /* 高中固定分級表(隱藏):T1 名門 +6 / T2 中堅 ±0 / T3 弱旅 -6 */
   const hsMap={'平鎮高中':1,'穀保家商':1,'高苑工商':2,'北科附工':2,'普門高中':3,'東大體中':3};
   const schools=Object.keys(hsMap);

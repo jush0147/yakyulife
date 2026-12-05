@@ -106,6 +106,22 @@ jobs:
           echo "將上線的頂層項目："
           ls -1 _site
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 驗證部署成品的手機操作流程
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8124 --bind 127.0.0.1 --directory _site &
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8124/ >/dev/null && break
+            sleep 0.5
+          done
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          node tests/cheat_mobile_actions.mjs
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5

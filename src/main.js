@@ -9,6 +9,18 @@ import {allocFullClose} from './ui/alloc.js?v=2.1.7';
 import {TL, resetTL, renderTimeline, tlScrollTo} from './ui/timeline.js?v=2.1.7';
 import {startYear} from './flow/phases.js?v=2.1.7';
 
+/* Report runtime failures instead of leaving a cleared action panel with no explanation. */
+window.addEventListener('error', e=>{
+  if(!S || S.done || !e.message)return;
+  const act=$('act');
+  if(!act)return;
+  if(act.querySelector('[data-cheat-error]'))return;
+  const msg=document.createElement('div'); msg.dataset.cheatError='1'; msg.setAttribute('role','alert');
+  msg.className='title'; msg.style.cssText='display:block;color:var(--bad,#e44);overflow-wrap:anywhere;text-align:left';
+  msg.textContent='遊戲執行錯誤（'+APP_VER+'）：'+e.message;
+  act.style.display=''; act.classList.remove('collapsed');
+  act.prepend(msg); actToggleSync();
+});
 /* ================= 開場設定 ================= */
 /* iOS Safari zoom guards. Pinch: Safari ignores maximum-scale/user-scalable, so the
    WebKit-only gesture events are cancelled (other browsers honor the viewport meta).

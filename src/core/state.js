@@ -5,7 +5,11 @@ import {LV} from '../data/teams.js?v=2.1.7';
 /* ================= 遊戲狀態 ================= */
 export let S=null, stepQ=[];
 export function setS(v){ S=v; }
-export function newState(name,jersey,pos,role){
+export const MAX_STATS_MODES=[80,100,120,200];
+export function validMaxStats(v){ const n=Number(v); return MAX_STATS_MODES.includes(n)?n:80; }
+export function abilityCap(s=S){ return validMaxStats(s?.maxStats); }
+export function newState(name,jersey,pos,role,maxStats=80){
+  maxStats=validMaxStats(maxStats);
   const ab={}; POS_AB[pos].forEach(k=>ab[k]=ri(20,32));
   /* 二刀流兩側各給一半的招牌加成——投手是 vel+brk、野手是 con+pow，它兩邊都要，各取主項且幅度收窄。 */
   if(pos==='TW'){ab.vel+=ri(0,4);ab.con+=ri(0,4);}
@@ -30,12 +34,12 @@ export function newState(name,jersey,pos,role){
     if(pos==='C')pot.rng=ri(32,40); /* 不參與頂尖工具洗牌，初始守備範圍潛力永不超過 40 */
   }
   /* Cheat mode: start every position with max ability and potential. */
-  POS_AB[pos].forEach(k=>{ ab[k]=80; pot[k]=80; });
+  POS_AB[pos].forEach(k=>{ ab[k]=maxStats; pot[k]=maxStats; });
   /* 高中固定分級表(隱藏):T1 名門 +6 / T2 中堅 ±0 / T3 弱旅 -6 */
   const hsMap={'平鎮高中':1,'穀保家商':1,'高苑工商':2,'北科附工':2,'普門高中':3,'東大體中':3};
   const schools=Object.keys(hsMap);
   const myTeam=schools[Math.floor(R()*schools.length)];
-  return {name,jersey,pos,role:null,
+  return {name,jersey,pos,role:null,maxStats,
     /* 二刀流的來源:'tap'＝標題連點七下(失去身分時天才一併拔除)、'genius'＝高中解鎖天才後
        自己選擇轉入(不拔)。非二刀流為 null。見 docs/twoway-design.md §6。 */
     twOrigin:pos==='TW'?'tap':null,age:16,year:2026,stage:'HS',stageYr:1,pot,

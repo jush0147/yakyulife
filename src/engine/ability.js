@@ -1,4 +1,4 @@
-import {S} from '../core/state.js?v=2.1.7';
+import {S, abilityCap} from '../core/state.js?v=2.1.7';
 import {R, ri, chance, clamp} from '../core/rng.js?v=2.1.7';
 import {ABL, POS_AB, PITCH_TOOLS, DPN, DP_TH, DP_BAR, POS_ADJ_RUNS, DP_RANK} from '../data/abilities.js?v=2.1.7';
 import {LV} from '../data/teams.js?v=2.1.7';
@@ -232,7 +232,7 @@ export function abCost(k){ /* 目前這一級要花幾點(與 addAb 共用同一
 export function normalizeAbCarry(k){
   if(!S.carry)S.carry={};
   /* 能力只使用整數；進度固定為 0～分母-1，避免降能力跨級距後出現 2/2 卻未升級。 */
-  S.ab[k]=clamp(Math.round(Number(S.ab[k])||1),1,80);
+  S.ab[k]=clamp(Math.round(Number(S.ab[k])||1),1,abilityCap());
   const cost=abCost(k);
   S.carry[k]=clamp(Math.floor(Number(S.carry[k])||0),0,Math.max(0,cost-1));
   return S.carry[k];
@@ -242,14 +242,14 @@ export function addAb(k,v){ if(!(k in S.ab))return 0;
   const o=S.ab[k];
   S.lastOverflow=0; /* 【修正】紀錄真正溢出的點數 */
   if(v<0){
-    S.ab[k]=clamp(o+v,1,80);
+    S.ab[k]=clamp(o+v,1,abilityCap());
     normalizeAbCarry(k);
     return S.ab[k]-o;
   } /* 扣值 1:1,不吃量表成本 */
   if(!S.carry)S.carry={};
   let cur=o,bud=v+(S.carry[k]||0); /* 未滿一級的點數累積在進度槽,不再蒸發 */
   const pk=(S&&S.pot&&S.pot[k])||62;
-  while(bud>0&&cur<80){
+  while(bud>0&&cur<abilityCap()){
     /* v1.5.9 體力單獨改用野手曲線。體力不是球威，卻跟球速/控球/變化球吃同一條
        最陡的成本(66 以上每點 7)，而先發必須把體力墊到 52 才站得上輪值——那些點數
        本來該進球威。實測結果是先發成為唯一一條「實際峰值低於自身潛力」的路線
@@ -261,8 +261,8 @@ export function addAb(k,v){ if(!(k in S.ab))return 0;
     let cost=abStepCost(k,cur);
     if(cur>=pk)cost*=abOverCapMult(k);
     if(bud>=cost){bud-=cost;cur++;} else break; }
-  if(cur>=80) S.lastOverflow=bud; /* 滿 80 後，剩下的點數才是真正的溢出 */
-  S.carry[k]=cur>=80?0:bud;
+  if(cur>=abilityCap()) S.lastOverflow=bud; /* 滿 80 後，剩下的點數才是真正的溢出 */
+  S.carry[k]=cur>=abilityCap()?0:bud;
   S.ab[k]=cur; return cur-o; }
 export function addAbStat(k,amt){ 
   if(amt<=0)return addAb(k,amt);

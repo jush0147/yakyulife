@@ -1,5 +1,5 @@
 import {SEED, setSeed, seedInit} from './core/rng.js?v=2.1.7';
-import {S, setS, newState} from './core/state.js?v=2.1.7';
+import {S, setS, newState, validMaxStats} from './core/state.js?v=2.1.7';
 import {APP_VER} from './config.js?v=2.1.7';
 import {POSN} from './data/abilities.js?v=2.1.7';
 import {LV} from './data/teams.js?v=2.1.7';
@@ -110,6 +110,7 @@ try{
   $('in-number').value=(localStorage.getItem(PLAYER_JERSEY_KEY)||'').slice(0,2);
 }catch(e){}
 $('seed-show').value=SEED;
+$('max-stats').value=String(validMaxStats(new URLSearchParams(location.search).get('maxstats')));
 $('seed-re').onclick=e=>{e.preventDefault();setSeed(Math.random().toString(36).slice(2,10));$('seed-show').value=SEED;};
 function bindPosSeg(){
   document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
@@ -147,7 +148,9 @@ bindPosSeg();
 })();
 $('btn-start').onclick=()=>{
   const sv=$('seed-show').value.trim(); if(sv)setSeed(sv); /* 玩家可直接輸入流水碼 */
-  history.replaceState(null,'','?seed='+encodeURIComponent(SEED));
+  const maxStats=validMaxStats($('max-stats').value);
+  const params=new URLSearchParams({seed:SEED,maxstats:String(maxStats)});
+  history.replaceState(null,'','?'+params.toString());
   seedInit(SEED);
   const enteredName=$('in-name').value.trim();
   const rawNo=$('in-number').value.trim();
@@ -176,7 +179,7 @@ $('btn-start').onclick=()=>{
       localStorage.setItem(PLAYER_JERSEY_KEY,String(jersey));
     }catch(e){}
   }
-  setS(newState(nm,jersey,selPos,null));
+  setS(newState(nm,jersey,selPos,null,maxStats));
   S.teamName=function(){
     if(!this.orgTeam)return '';
     if(this.lv==='MLB')return this.orgTeam;

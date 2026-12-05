@@ -1,4 +1,4 @@
-import {S} from '../core/state.js?v=2.1.7';
+import {S, abilityCap} from '../core/state.js?v=2.1.7';
 import {R, ri, pick, chance, clamp} from '../core/rng.js?v=2.1.7';
 import {ABL, POS_AB} from '../data/abilities.js?v=2.1.7';
 import {LV} from '../data/teams.js?v=2.1.7';
@@ -57,7 +57,7 @@ export function tjGamble(cont){ /* 量表達上限:先扣 -5,再對賭 */
       const first=S.tjCount===1,lo=first?3:2,hi=first?10:7;
       const gv=ri(lo,hi),gb=ri(lo,hi);
       /* 能力算式固定為「危機前能力 −5 + 手術回升」；直接加在能力值，不經訓練點成本。第一次僅免除重複動刀的額外永久懲罰。 */
-      S.ab.vel=clamp(S.ab.vel+gv,1,80); S.ab.brk=clamp(S.ab.brk+gb,1,80);
+      S.ab.vel=clamp(S.ab.vel+gv,1,abilityCap()); S.ab.brk=clamp(S.ab.brk+gb,1,abilityCap());
       board(1);
       const veq=`${crisisBefore.vel} − 5 + ${gv} ＝ <b class="hl">${S.ab.vel}</b>`;
       const beq=`${crisisBefore.brk} − 5 + ${gb} ＝ <b class="hl">${S.ab.brk}</b>`;
@@ -65,7 +65,7 @@ export function tjGamble(cont){ /* 量表達上限:先扣 -5,再對賭 */
       tjRepeatDamage();
       afterGamble('surgery',cont); }},
     {t:'打針硬撐，不進手術室',warn:true,s:`成功率 ${succP}%｜失敗＝TJ 大傷（下一季報銷、能力再崩）`,f:()=>{
-      if(chance(succP)){ S.tj=Math.max(0,S.tj-20); S.ab.vel=clamp(S.ab.vel+5,1,80); S.ab.brk=clamp(S.ab.brk+5,1,80); board(1);
+      if(chance(succP)){ S.tj=Math.max(0,S.tj-20); S.ab.vel=clamp(S.ab.vel+5,1,abilityCap()); S.ab.brk=clamp(S.ab.brk+5,1,abilityCap()); board(1);
         card('good','險過一關',`封閉針暫時壓住了疼痛——量表 <b class="hl">−20</b>，球速、變化球各回升 <b class="up">+5</b>，抵銷這次警報造成的下滑。但這是在跟時間借命。`);
         afterGamble('inject',cont); }
       else { tjBigInjury(cont); } }}]);
@@ -74,14 +74,14 @@ export function tjDeltaText(v){ return v>0?`<b class="up">+${v}</b>`:v<0?`<b cla
 export function tjRepeatDamage(){
   if(S.tjCount===2){
     const dv=ri(6,10),db=ri(6,10);
-    S.ab.vel=clamp(S.ab.vel-dv,1,80); S.ab.brk=clamp(S.ab.brk-db,1,80);
+    S.ab.vel=clamp(S.ab.vel-dv,1,abilityCap()); S.ab.brk=clamp(S.ab.brk-db,1,abilityCap());
     /* 二次重建後不再回到健康的零點：殘留 38～44／60。第三次危機由殘留＋scarMult 自然推動，
        不再有固定年限（v1.5.7 移除 tjSecondYear）——減量、養生球、轉後援都能實際延後它。 */
     const residue=ri(38,44); S.tj=Math.max(S.tj,residue);
     card('bad','兩度動刀的代價',`第二次進手術室，重建過的韌帶與代償已經留下永久痕跡——球速 <b class="dn">−${dv}</b>、變化球 <b class="dn">−${db}</b>。更糟的是，手肘已經不可能真正歸零——量表不會再回到零點，第三次危機隨時可能追上你。<b class="hl">從現在起，投多少、怎麼投，都會直接決定它什麼時候來。</b>`);
   }else if(S.tjCount>=3){
-    S.ab.vel=clamp(Math.round(S.ab.vel/2),1,80);
-    S.ab.brk=clamp(Math.round(S.ab.brk/2),1,80);
+    S.ab.vel=clamp(Math.round(S.ab.vel/2),1,abilityCap());
+    S.ab.brk=clamp(Math.round(S.ab.brk/2),1,abilityCap());
     card('bad','三度動刀的代價','第三次走進手術室，手臂終於越過了無法回頭的界線——球速與變化球<b class="dn">直接砍半</b>，投手生涯已經走到懸崖邊。');
   }
   board(1);
@@ -98,8 +98,8 @@ export function tjBigInjury(cont){
   const netV = gv - 5;
   const netB = gb - 5;
   /* 直接改絕對值,避免蓄力 Bug;鎖 1~80 */
-  S.ab.vel = clamp(S.ab.vel + netV, 1, 80);
-  S.ab.brk = clamp(S.ab.brk + netB, 1, 80);
+  S.ab.vel = clamp(S.ab.vel + netV,1,abilityCap());
+  S.ab.brk = clamp(S.ab.brk + netB,1,abilityCap());
 
   board(1);
 
@@ -167,13 +167,13 @@ export function rollInjury(){
 }
 export function injStatLoss(big){
   if(big){ /* 每一次大傷:全能力 −5,身體被實質性摧毀 */
-    POS_AB[S.pos].forEach(k=>{ S.ab[k]=clamp(S.ab[k]-5,1,80); }); board(1);
+    POS_AB[S.pos].forEach(k=>{ S.ab[k]=clamp(S.ab[k]-5,1,abilityCap()); }); board(1);
     return `重大傷勢重創身體素質：<b class="dn">全能力 −5</b>。`;
   }
   if(!chance(40))return '';
   const keys=POS_AB[S.pos];
   let k=pick(keys); if(!(k in S.ab))k=pick(keys);
   const amt=ri(1,2);
-  S.ab[k]=clamp(S.ab[k]-amt,1,80); board(1);
+  S.ab[k]=clamp(S.ab[k]-amt,1,abilityCap()); board(1);
   return `傷勢留下後遺症：<b class="dn">${ABL[k]} −${amt}</b>。`;
 }

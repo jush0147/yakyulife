@@ -1,5 +1,5 @@
 import {$, actClear, actToggleSync, board, scrollBottom} from './dom.js?v=2.1.7';
-import {S} from '../core/state.js?v=2.1.7';
+import {S, abilityCap} from '../core/state.js?v=2.1.7';
 import {ABL, POS_AB} from '../data/abilities.js?v=2.1.7';
 import {abCost, normalizeAbCarry, addAb} from '../engine/ability.js?v=2.1.7';
 import {allocDone} from '../flow/events.js?v=2.1.7';
@@ -65,10 +65,10 @@ export function allocUI(mode,label,done){
     else top.innerHTML=`<div class="pool">剩餘可分配點數：${pool} 點（點一下能力 +1點）</div>`;
     const cue=$('al-cue'); if(cue)cue.textContent=dice?`剩餘 ${remaining()} 顆骰子未分配`:`剩餘 ${remaining()} 點未分配`;
     rows.innerHTML='';
-    keys.forEach(k=>{ normalizeAbCarry(k); const v=S.ab[k],cap=v>=80;
+    keys.forEach(k=>{ normalizeAbCarry(k); const v=S.ab[k],cap=v>=abilityCap();
       const r=document.createElement('div'); r.className='abrow'+(cap?' capped':'');
       const pk=(S.pot&&S.pot[k])||62, cst=abCost(k), cr=(S.carry&&S.carry[k])||0;
-      r.innerHTML=`<span class="nm">${ABL[k]}</span><span class="bar"><i style="width:${v/80*100}%"></i><em style="left:${pk/80*100}%"></em></span><span class="val" style="line-height:1.1">${v}<small style="opacity:.5">/${pk}</small>${cst>1?`<span style="display:block;opacity:.5;font-size:10.5px;letter-spacing:1px;margin-top:-2px">${cr}/${cst}</span>`:''}</span>`;
+      r.innerHTML=`<span class="nm">${ABL[k]}</span><span class="bar"><i style="width:${v/abilityCap()*100}%"></i><em style="left:${pk/abilityCap()*100}%"></em></span><span class="val" style="line-height:1.1">${v}<small style="opacity:.5">/${pk}</small>${cst>1?`<span style="display:block;opacity:.5;font-size:10.5px;letter-spacing:1px;margin-top:-2px">${cr}/${cst}</span>`:''}</span>`;
       if(!cap&&remaining()>0)r.onclick=()=>{ const amt=dice?dice[idx]:1;
         const pc=(S.carry&&S.carry[k])||0;
         const got=addAb(k,amt); touchedKeys[k]=(touchedKeys[k]||0)+amt; hist.push([k,got,pc,amt]); if(dice)idx++; else pool--;
@@ -89,7 +89,7 @@ export function allocUI(mode,label,done){
       touchedKeys[k]=(touchedKeys[k]||0)-(amt||0); if(touchedKeys[k]<=0)delete touchedKeys[k];
       if(dice)idx--; else pool++; render(); board(0); };
     btm.appendChild(u);
-    const allCap=keys.every(k=>S.ab[k]>=80);
+    const allCap=keys.every(k=>S.ab[k]>=abilityCap());
     if(remaining()===0||allCap){ const c=document.createElement('button'); c.className='btn main';
       c.textContent=(remaining()>0&&allCap)?'能力已達上限，捨棄剩餘骰子 ▸':'確認 ▸';
       c.onclick=()=>{ actClear(); allocDone(touchedKeys,dice?true:false); done(); }; btm.appendChild(c); }

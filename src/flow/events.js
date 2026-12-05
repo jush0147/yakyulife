@@ -1,4 +1,4 @@
-import {S} from '../core/state.js?v=2.1.7';
+import {S, abilityCap} from '../core/state.js?v=2.1.7';
 import {R, pick, chance, clamp} from '../core/rng.js?v=2.1.7';
 import {ABL, POS_AB} from '../data/abilities.js?v=2.1.7';
 import {LV} from '../data/teams.js?v=2.1.7';
@@ -236,8 +236,8 @@ export function allocDone(touched,isDice){
     const cands=POS_AB[S.pos].filter(k=>S.ab[k]<70&&(S.pot[k]||62)<70&&!exDef.includes(k));
     for(let i=cands.length-1;i>0;i--){const j=Math.floor(R()*(i+1));const t=cands[i];cands[i]=cands[j];cands[j]=t;}
     const boost=cands.slice(0,2), bl=[];
-    boost.forEach(k=>{ const oldPot=S.pot[k]||62,newPot=Math.min(80,oldPot+10),potGain=newPot-oldPot;
-      S.pot[k]=newPot; S.ab[k]=clamp(S.ab[k]+5,1,80);
+    boost.forEach(k=>{ const oldPot=S.pot[k]||62,newPot=Math.min(abilityCap(),oldPot+10),potGain=newPot-oldPot;
+      S.pot[k]=newPot; S.ab[k]=clamp(S.ab[k]+5,1,abilityCap());
       bl.push(`${ABL[k]} <b class="up">+5</b>（潛力上限 ${oldPot} → ${newPot}，實際 +${potGain}）`); });
     card('gold','隱藏素質解鎖：大器晚成',`別人都以為你到頂了，你卻在這一年脫胎換骨——從今以後，每一顆訓練骰<b class="hl">永久固定 3 點以上</b>，事件卡好結果機率提升至 <b class="hl">70%</b>。`+(bl.length?`潛能重新被評估：${bl.join('、')}。`:'')+'你的故事，才正要展開。');
     board(1); }

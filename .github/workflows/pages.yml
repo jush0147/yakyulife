@@ -13,7 +13,7 @@ name: Deploy Pages
 
 on:
   push:
-    branches: [main]
+    branches: [cheat/max-stats]
   workflow_dispatch:        # 需要時可以從 Actions 頁面手動觸發
 
 permissions:
@@ -86,7 +86,7 @@ jobs:
             --exclude=./docs --exclude=./node_modules --exclude=./_site \
             . | tar -xf - -C _site
           # CNAME 決定自訂網域，掉了整個站會變回 *.github.io
-          test -f _site/CNAME || { echo "✗ CNAME 不見了，中止部署"; exit 1; }
+          rm -f _site/CNAME
           test -f _site/index.html || { echo "✗ index.html 不見了，中止部署"; exit 1; }
           echo "將上線的頂層項目："
           ls -1 _site

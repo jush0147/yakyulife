@@ -1,5 +1,5 @@
 import {SEED, setSeed, seedInit} from './core/rng.js?v=2.1.7';
-import {S, setS, newState, validMaxStats} from './core/state.js?v=2.1.7';
+import {S, setS, newState, validMaxStats, isValidMaxStats} from './core/state.js?v=2.1.7';
 import {APP_VER} from './config.js?v=2.1.7';
 import {POSN} from './data/abilities.js?v=2.1.7';
 import {LV} from './data/teams.js?v=2.1.7';
@@ -110,7 +110,12 @@ try{
   $('in-number').value=(localStorage.getItem(PLAYER_JERSEY_KEY)||'').slice(0,2);
 }catch(e){}
 $('seed-show').value=SEED;
-$('max-stats').value=String(validMaxStats(new URLSearchParams(location.search).get('maxstats')));
+const maxStatsInput=$('max-stats');
+maxStatsInput.value=String(validMaxStats(new URLSearchParams(location.search).get('maxstats')));
+maxStatsInput.addEventListener('input',()=>maxStatsInput.setCustomValidity(''));
+document.querySelectorAll('[data-max-stats]').forEach(b=>b.addEventListener('click',()=>{
+  maxStatsInput.value=b.dataset.maxStats; maxStatsInput.setCustomValidity('');
+}));
 $('seed-re').onclick=e=>{e.preventDefault();setSeed(Math.random().toString(36).slice(2,10));$('seed-show').value=SEED;};
 function bindPosSeg(){
   document.querySelectorAll('#seg-pos button').forEach(b=>b.onclick=()=>{
@@ -148,7 +153,12 @@ bindPosSeg();
 })();
 $('btn-start').onclick=()=>{
   const sv=$('seed-show').value.trim(); if(sv)setSeed(sv); /* 玩家可直接輸入流水碼 */
-  const maxStats=validMaxStats($('max-stats').value);
+  if(!isValidMaxStats(maxStatsInput.value)){
+    maxStatsInput.setCustomValidity('請輸入大於零且可精確表示的整數（最大 9007199254740991）。');
+    maxStatsInput.reportValidity(); return;
+  }
+  maxStatsInput.setCustomValidity('');
+  const maxStats=validMaxStats(maxStatsInput.value);
   const params=new URLSearchParams({seed:SEED,maxstats:String(maxStats)});
   history.replaceState(null,'','?'+params.toString());
   seedInit(SEED);

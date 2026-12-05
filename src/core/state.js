@@ -6,7 +6,8 @@ import {LV} from '../data/teams.js?v=2.1.7';
 export let S=null, stepQ=[];
 export function setS(v){ S=v; }
 export const MAX_STATS_MODES=[80,100,120,200];
-export function validMaxStats(v){ const n=Number(v); return MAX_STATS_MODES.includes(n)?n:80; }
+export function isValidMaxStats(v){ const n=Number(v); return Number.isSafeInteger(n)&&n>0; }
+export function validMaxStats(v){ return isValidMaxStats(v)?Number(v):80; }
 export function abilityCap(s=S){ return validMaxStats(s?.maxStats); }
 export function newState(name,jersey,pos,role,maxStats=80){
   maxStats=validMaxStats(maxStats);

@@ -24,12 +24,23 @@ try{
   confirm.click();
   alloc.allocUI({pool:10000000},'能力點',()=>done++);
   document.querySelector('#al-skip-pool').click();
+  const d=state.newState('Dice',1,'IF',null,1000);
+  Object.assign(d,{stage:'PRO',lv:'CPBL1',org:'CPBL',orgTeam:'X',dpos:'SS',age:24});
+  d.teamName=()=> 'X';state.setS(d);
+  Object.keys(d.ab).forEach(k=>d.ab[k]=100);
+  alloc.allocUI({dice:Array(80).fill(6)},'訓練骰',()=>done++);
+  document.querySelector('#al-auto-dice').click();
+  const diceEmpty=[...document.querySelectorAll('#al-btm button')].some(b=>b.textContent.includes('確認'));
+  const diceBalanced=Object.values(d.ab).every(v=>v===120);
+  document.querySelector('#al-btm button').click();
+  const diceUndo=!!document.querySelector('#al-auto-dice');
+  document.querySelector('#al-skip-dice').click();
   const capped=state.newState('Cap',1,'P',null,1000000);state.setS(capped);
   capped.ab.vel=20;capped.pot.vel=80;
   ab.addAb('vel',100000000);
-  return {after,empty,undone,done,capped:capped.ab.vel,overflow:capped.lastOverflow};
+  return {after,empty,undone,done,diceEmpty,diceBalanced,diceUndo,capped:capped.ab.vel,overflow:capped.lastOverflow};
  });
  assert.ok(r.after.every(v=>v===33433),JSON.stringify(r));
- assert.ok(r.empty&&r.undone&&r.done===2&&r.capped===1000000&&r.overflow>0,JSON.stringify(r));
+ assert.ok(r.empty&&r.undone&&r.done===3&&r.diceEmpty&&r.diceBalanced&&r.diceUndo&&r.capped===1000000&&r.overflow>0,JSON.stringify(r));
  console.log(r);
 }finally{await browser.close();}

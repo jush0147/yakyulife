@@ -78,14 +78,26 @@ export function allocUI(mode,label,done){
     }
     render(); board(0);
   }
+  function autoDice(){
+    while(idx<dice.length){
+      const active=keys.filter(k=>S.ab[k]<abilityCap());
+      if(!active.length)break;
+      const k=active.reduce((best,key)=>(touchedKeys[key]||0)<(touchedKeys[best]||0)?key:best,active[0]);
+      const amt=dice[idx],pc=(S.carry&&S.carry[k])||0;
+      const got=addAb(k,amt);
+      touchedKeys[k]=(touchedKeys[k]||0)+amt;
+      hist.push([k,got,pc,amt]); idx++;
+    }
+    render(); board(0);
+  }
   function render(){
     if(dice){ top.innerHTML='<div id="dice">'+dice.map((v,i)=>`<div class="die ${i<idx?'used':''} ${i===idx?'active':''} ${v===6?'six':''}">${v}</div>`).join('')+'</div>'; }
     else top.innerHTML=`<div class="pool">剩餘可分配點數：${pool} 點（點一下能力 +1點）</div>`;
     const cue=$('al-cue'); if(cue)cue.textContent=dice?`剩餘 ${remaining()} 顆骰子未分配`:`剩餘 ${remaining()} 點未分配`;
-    if(!dice&&pool>0&&!keys.every(k=>S.ab[k]>=abilityCap())){
+    if(remaining()>0){
       const quick=document.createElement('div'); quick.className='row2';
-      const auto=document.createElement('button'); auto.type='button'; auto.id='al-auto-pool'; auto.className='btn main'; auto.textContent='一鍵平均分配'; auto.onclick=autoPool;
-      const skip=document.createElement('button'); skip.type='button'; skip.id='al-skip-pool'; skip.className='btn'; skip.textContent='捨棄剩餘點數 ▸'; skip.onclick=finish;
+      const auto=document.createElement('button'); auto.type='button'; auto.id=dice?'al-auto-dice':'al-auto-pool'; auto.className='btn main'; auto.textContent='一鍵平均分配'; auto.disabled=keys.every(k=>S.ab[k]>=abilityCap()); auto.onclick=dice?autoDice:autoPool;
+      const skip=document.createElement('button'); skip.type='button'; skip.id=dice?'al-skip-dice':'al-skip-pool'; skip.className='btn'; skip.textContent=dice?'捨棄剩餘骰子 ▸':'捨棄剩餘點數 ▸'; skip.onclick=finish;
       quick.append(auto,skip); top.appendChild(quick);
     }
     rows.innerHTML='';
